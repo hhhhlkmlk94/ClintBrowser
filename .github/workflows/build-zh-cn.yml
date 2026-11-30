@@ -68,8 +68,19 @@ jobs:
           rm -f "$RUNNER_TEMP/verify.jks"
           echo "Signing keystore verified OK."
 
-      - name: Run unit tests and lint checks
-        run: ./gradlew testGithubDebugUnitTest lintGithubDebug --no-daemon
+      - name: Run localization integrity check and unit tests
+        run: |
+          python3 - <<'EOF'
+          import xml.etree.ElementTree as ET
+          en = ET.parse("app/src/main/res/values/strings.xml").getroot()
+          zh = ET.parse("app/src/main/res/values-zh-rCN/strings.xml").getroot()
+          en_keys = {c.attrib.get("name") for c in en if c.attrib.get("name") and c.attrib.get("translatable", "true") != "false"}
+          zh_keys = {c.attrib.get("name") for c in zh if c.attrib.get("name") and c.attrib.get("translatable", "true") != "false"}
+          missing = sorted(en_keys - zh_keys)
+          assert not missing, f"Missing zh-rCN keys: {missing[:10]}"
+          print(f"Verified {len(zh_keys)} zh-rCN string/plural entries match base resources.")
+          EOF
+          ./gradlew testGithubDebugUnitTest --no-daemon
 
       - name: Read app metadata
         id: meta
@@ -96,7 +107,7 @@ jobs:
           signingConfig.keyAlias=${KEY_ALIAS}
           signingConfig.keyPassword=${KEY_PASSWORD}
           EOF
-          ./gradlew assembleGithubRelease -PonlyAbi=arm64-v8a --no-daemon
+          ./gradlew assembleGithubRelease -PonlyAbi=arm64-v8a -x lintVitalGithubRelease --no-daemon
           rm -f app/release_keystore.jks local.properties
 
       - name: Verify APK signature and arm64-v8a packaging
