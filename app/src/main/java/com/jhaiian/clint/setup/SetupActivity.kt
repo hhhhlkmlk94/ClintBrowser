@@ -70,7 +70,7 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             theme = prefs.getString("app_theme", "system") ?: "system"
             accent = prefs.getString("accent_color", "material_you") ?: "material_you"
             intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
-            language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
+            language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE) ?: LocaleHelper.DEFAULT_LANGUAGE
             addressBarPosition = prefs.getString("address_bar_position", "top") ?: "top"
             menuStyle = prefs.getString("menu_style", "popup") ?: "popup"
             scrollHideMode = sanitizeScrollHideMode(prefs.getString("scroll_hide_mode", "off") ?: "off", addressBarPosition)

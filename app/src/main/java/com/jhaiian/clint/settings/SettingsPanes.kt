@@ -156,7 +156,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
             initialAccent = prefs.getString("accent_color", "material_you") ?: "material_you",
             initialIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint",
             initialWebFollowAppTheme = com.jhaiian.clint.browser.webview.WebAppearance.followsAppTheme(prefs),
-            initialLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM,
+            initialLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE) ?: LocaleHelper.DEFAULT_LANGUAGE,
             initialScrollHideMode = prefs.getString("scroll_hide_mode", "off") ?: "off",
             initialAddressBarPosition = prefs.getString("address_bar_position", "top") ?: "top",
             initialMenuStyle = prefs.getString("menu_style", "popup") ?: "popup",
@@ -193,7 +193,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         uiState.backCloseTab = prefs.getString("back_close_tab", "opener") ?: "opener"
         uiState.popupAlertStyle = prefs.getString("popup_alert_style", "dialog") ?: "dialog"
         uiState.popupQuiverGuardFirst = prefs.getBoolean("popup_quiver_guard_first", true)
-        uiState.language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
+        uiState.language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE) ?: LocaleHelper.DEFAULT_LANGUAGE
     }
 
     fun applyScrollHideMode(mode: String) {
@@ -1127,7 +1127,7 @@ fun DebugPane(activity: SettingsActivity) {
         val clipboardManager = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         val truncated = content.length > MAX_CRASH_CLIP_CHARS
         val clipped = if (truncated) content.take(MAX_CRASH_CLIP_CHARS) + "\n${activity.getString(R.string.crash_log_truncated)}" else content
-        clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText("Clint Crash Report", clipped))
+        clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText(activity.getString(R.string.crash_report_clip_label), clipped))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             val msg = if (truncated) activity.getString(R.string.crash_copied_truncated) else activity.getString(R.string.crash_copied)
             android.widget.Toast.makeText(activity, msg, android.widget.Toast.LENGTH_SHORT).show()
@@ -1164,7 +1164,7 @@ fun DebugPane(activity: SettingsActivity) {
         },
         onCopyTemplate = {
             val clipboardManager = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText("Bug Report Template", uiState.reportTemplate))
+            clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText(activity.getString(R.string.bug_report_template_clip_label), uiState.reportTemplate))
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 android.widget.Toast.makeText(activity, activity.getString(R.string.crash_template_copied), android.widget.Toast.LENGTH_SHORT).show()
             }

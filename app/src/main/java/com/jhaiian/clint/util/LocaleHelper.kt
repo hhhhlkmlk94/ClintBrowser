@@ -22,6 +22,7 @@ object LocaleHelper {
     const val LANGUAGE_SPANISH = "es"
     const val LANGUAGE_VIETNAMESE = "vi"
     const val BASE_LANGUAGE_TAG = LANGUAGE_ENGLISH
+    const val DEFAULT_LANGUAGE = LANGUAGE_CHINESE_SIMPLIFIED
 
     private val SUPPORTED_LANGUAGE_TAGS = listOf(
         LANGUAGE_ENGLISH,
@@ -48,7 +49,7 @@ object LocaleHelper {
 
     fun resolveEffectiveLocale(context: Context): Locale {
         val stored = PreferenceManager.getDefaultSharedPreferences(context)
-            .getString(PREF_APP_LANGUAGE, LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
+            .getString(PREF_APP_LANGUAGE, DEFAULT_LANGUAGE) ?: DEFAULT_LANGUAGE
         if (stored in SUPPORTED_LANGUAGE_TAGS) return Locale.forLanguageTag(stored)
         return supportedSystemLocale()
     }

@@ -62,7 +62,7 @@ abstract class ClintActivity : AppCompatActivity() {
         appliedAccent = prefs.getString("accent_color", "material_you") ?: "material_you"
         appliedIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
         appliedCustomRevision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
-        appliedLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
+        appliedLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE) ?: LocaleHelper.DEFAULT_LANGUAGE
         appliedSystemDark = ThemeMode.isSystemDark()
         applyWindowChrome()
         super.onCreate(savedInstanceState)
@@ -97,7 +97,7 @@ abstract class ClintActivity : AppCompatActivity() {
         val currentTheme = prefs.getString("app_theme", "system") ?: "system"
         val currentAccent = prefs.getString("accent_color", "material_you") ?: "material_you"
         val currentIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
-        val currentLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
+        val currentLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE) ?: LocaleHelper.DEFAULT_LANGUAGE
         val currentRevision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
         if (currentTheme != appliedTheme || currentAccent != appliedAccent || currentIntensity != appliedIntensity || currentRevision != appliedCustomRevision || currentLanguage != appliedLanguage) {
             window.setWindowAnimations(0)
@@ -174,7 +174,7 @@ abstract class ClintActivity : AppCompatActivity() {
 
     fun captureAndApplyLanguage(newLanguage: String) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val current = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
+        val current = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE) ?: LocaleHelper.DEFAULT_LANGUAGE
         if (current == newLanguage) return
         captureScreenBitmap()
         prefs.edit().putString(LocaleHelper.PREF_APP_LANGUAGE, newLanguage).commit()

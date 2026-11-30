@@ -1277,7 +1277,7 @@
         <item quantity="other">%1$d 个连接</item>
     </plurals>
     <plurals name="downloads_library_summary">
-        <item quantity="other">%1$d files · %2$s</item>
+        <item quantity="other">%1$d 个文件 · %2$s</item>
     </plurals>
     <plurals name="downloads_meta_pages">
         <item quantity="other">%1$d 页</item>
@@ -2620,10 +2620,10 @@
     <string name="mega_error_generic">MEGA 无法打开此链接（错误代码 %d）</string>
     <string name="mega_error_network">无法连接到 MEGA，请检查网络连接后重试</string>
     <plurals name="mega_folder_file_count">
-        <item quantity="other">%1$d files · %2$s</item>
+        <item quantity="other">%1$d 个文件 · %2$s</item>
     </plurals>
     <plurals name="mega_folder_started">
-        <item quantity="other">正在下载 %d 个文件s</item>
+        <item quantity="other">正在下载 %d 个文件</item>
     </plurals>
     <plurals name="mega_folder_added_paused">
         <item quantity="other">已将 %d 个文件加入下载（已暂停）</item>
@@ -2784,4 +2784,6 @@
     <string name="accessibility_color_filter_black_white_desc">仅保留黑色和白色，对比度最强</string>
     <string name="accessibility_color_filter_monochrome">单色</string>
     <string name="accessibility_color_filter_monochrome_desc">使用与主题相配的单一颜色的不同深浅</string>
+    <string name="crash_report_clip_label">Clint 崩溃报告</string>
+    <string name="bug_report_template_clip_label">问题反馈模板</string>
 </resources>

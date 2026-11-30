@@ -1,0 +1,164 @@
+name: Build Clint Browser zh-cn (arm64-v8a)
+
+on:
+  push:
+    branches:
+      - zh-cn
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    name: Build, verify and sign Clint Browser APK (arm64-v8a)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Cache Gradle Wrapper JAR
+        id: cache-wrapper-jar
+        uses: actions/cache@v5
+        with:
+          path: gradle/wrapper/gradle-wrapper.jar
+          key: gradle-wrapper-jar-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Provision Gradle Wrapper JAR
+        if: steps.cache-wrapper-jar.outputs.cache-hit != 'true'
+        run: |
+          GRADLE_VERSION=$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
+          cp gradle/wrapper/gradle-wrapper.properties /tmp/gradle-wrapper.properties.bak
+          curl -fL -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+          unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
+          "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
+          cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Verify signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for var in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!var:-}" ]; then
+              echo "::error::Required secret $var is empty"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/verify.jks"
+          keytool -list -keystore "$RUNNER_TEMP/verify.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          rm -f "$RUNNER_TEMP/verify.jks"
+          echo "Signing keystore verified OK."
+
+      - name: Run unit tests and lint checks
+        run: ./gradlew testGithubDebugUnitTest lintGithubDebug --no-daemon
+
+      - name: Read app metadata
+        id: meta
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          VERSION_NO_V="${VERSION#v}"
+          GIT_SHA=$(git rev-parse --short HEAD)
+          echo "version=$VERSION_NO_V" >> "$GITHUB_OUTPUT"
+          echo "git_sha=$GIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION_NO_V}-zh-cn-${GIT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and sign arm64-v8a Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > app/release_keystore.jks
+          cat > local.properties <<EOF
+          signingConfig.storeFile=app/release_keystore.jks
+          signingConfig.storePassword=${KEYSTORE_PASSWORD}
+          signingConfig.keyAlias=${KEY_ALIAS}
+          signingConfig.keyPassword=${KEY_PASSWORD}
+          EOF
+          ./gradlew assembleGithubRelease -PonlyAbi=arm64-v8a --no-daemon
+          rm -f app/release_keystore.jks local.properties
+
+      - name: Verify APK signature and arm64-v8a packaging
+        id: apk
+        run: |
+          set -euo pipefail
+          SRC_APK="app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk"
+          if [ ! -f "$SRC_APK" ]; then
+            echo "::error::Expected APK not found at $SRC_APK"
+            find app/build/outputs/apk -type f || true
+            exit 1
+          fi
+          mkdir -p dist
+          OUT_NAME="ClintBrowser-zh-cn-v${{ steps.meta.outputs.version }}-arm64-v8a.apk"
+          OUT_APK="dist/${OUT_NAME}"
+          cp "$SRC_APK" "$OUT_APK"
+
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under Android SDK build-tools"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$OUT_APK"
+
+          echo "Checking APK native libraries:"
+          unzip -l "$OUT_APK" | grep "lib/" || true
+          if unzip -l "$OUT_APK" | grep -E "lib/(armeabi-v7a|x86|x86_64)/" >/dev/null; then
+            echo "::error::Unexpected non-arm64-v8a ABI libraries found in APK!"
+            exit 1
+          fi
+
+          ls -lh "$OUT_APK"
+          echo "apk_path=$OUT_APK" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$OUT_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: clint-browser-zh-cn-arm64-v8a
+          path: ${{ steps.apk.outputs.apk_path }}
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          APK="${{ steps.apk.outputs.apk_path }}"
+          NOTES=$(cat <<EOF
+          Clint Browser 简体中文汉化版（仅 arm64-v8a）
+
+          - 版本：v${{ steps.meta.outputs.version }}
+          - 提交：${{ steps.meta.outputs.git_sha }}
+          - 架构：仅构建 \`arm64-v8a\`
+          - 签名：已使用通用发行签名证书签名，并通过 \`apksigner verify\` 校验
+          - 汉化优化：补全未翻译复数词条与剪贴板标签，修正错别字，并将首次安装默认语言设为简体中文（仍可在设置中切换其它语言）
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Clint Browser v${{ steps.meta.outputs.version }} 简体中文版 (arm64-v8a)" \
+              --notes "$NOTES"
+          fi
